@@ -1,0 +1,93 @@
+services:
+  web:
+    image: nginx:alpine
+    container_name: aodb_test3-nginx
+    ports:
+      - "30100:80"
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+    networks:
+      - aodb_test3-network
+      - aodb_test3-network-internal
+      - cf_tunnel
+
+  postgres:
+    image: pgvector/pgvector:pg16        # Postgres with the vector extension preinstalled
+    container_name: aodb_test3-pgvector
+    environment:
+      POSTGRES_DB: brewledger
+      POSTGRES_USER: brew
+      POSTGRES_PASSWORD: brewpass
+    ports:
+      - "30101:5432"
+    volumes:
+      # scripts run in alphabetical order, only on an empty data volume
+      - ./brewledger_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./brewledger_seed_data.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./brewledger_pgvector.sql:/docker-entrypoint-initdb.d/03_pgvector.sql:ro
+      - aodb_test3-pgdata:/var/lib/postgresql/data
+    networks:
+      - aodb_test3-network-internal
+
+  mongo:
+    image: mongo:7
+    container_name: aodb_test3-mongodb
+    ports:
+      - "30102:27017"
+    volumes:
+      - ./init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
+      - ./brewledger_mongodb_catalog.json:/seed/brewledger_mongodb_catalog.json:ro
+      - aodb_test3-mongodata:/data/db
+    networks:
+      - aodb_test3-network-internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: aodb_test3-redis
+    ports:
+      - "30103:6379"
+    networks:
+      - aodb_test3-network-internal
+
+  neo4j:
+    image: neo4j:5
+    container_name: aodb_test3-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/brewledger123
+    ports:
+      - "30104:7474"   # Neo4j Browser
+      - "30105:7687"   # Bolt
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "brewledger123", "RETURN 1"]
+      interval: 10s
+      retries: 20
+    volumes:
+      - aodb_test3-neo4jdata:/data
+    networks:
+      - aodb_test3-network-internal
+
+  neo4j-seed:                              # one-shot loader, exits when done
+    image: neo4j:5
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - ./brewledger_neo4j_graph.cypher:/seed.cypher:ro
+    entrypoint: ["cypher-shell","-a","bolt://neo4j:7687","-u","neo4j","-p","brewledger123","-f","/seed.cypher"]
+    restart: "no"
+    networks:
+      - aodb_test3-network-internal
+
+volumes:
+  aodb_test3-pgdata:
+  aodb_test3-mongodata:
+  aodb_test3-neo4jdata:
+networks:
+  aodb_test3-network:
+    name: aodb_test3-network
+    external: true
+  aodb_test3-network-internal:
+    name: aodb_test3-network-internal
+  cf_tunnel:
+    name: cf_tunnel
+    external: true
