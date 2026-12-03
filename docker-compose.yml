@@ -9,7 +9,7 @@ services:
     networks:
       - aodb_test3-network
       - aodb_test3-network-internal
-      - cf_tunnel
+#      - cf_tunnel
 
   postgres:
     image: pgvector/pgvector:pg16        # Postgres with the vector extension preinstalled
@@ -88,6 +88,6 @@ networks:
     external: true
   aodb_test3-network-internal:
     name: aodb_test3-network-internal
-  cf_tunnel:
-    name: cf_tunnel
-    external: true
+#  cf_tunnel:
+#    name: cf_tunnel
+#    external: true

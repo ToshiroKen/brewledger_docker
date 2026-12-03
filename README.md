@@ -1,3 +1,24 @@
+# 🚀 How to Run the Proof of Concept (Docker Version)
+
+**Prerequisites:**
+
+- Docker engine installed
+
+**Instructions:**
+
+- Clone the repository to your preferred folder
+- Add a following volumes with command `docker volume add`:
+  - `aodb_test3-pgdata`
+  - `aodb_test3-mongodata`
+  - `aodb_test3-neo4jdata`
+- Add a following networks with command `docker network add`:
+  - `aodb_test3-network`
+  - `aodb_test3-network-internal`
+- Run  `docker compose up -d`
+- Visit the site on  port `30100`
+
+---
+
 # ☕ BrewLedger: Unified Polyglot Architecture - Proof of Concept (PoC)
 
 **Institution:** Polytechnic University of the Philippines – Open University System (PUP-OUS)  
@@ -136,20 +157,6 @@ The PoC includes a dedicated **Interactive Scenarios Engine** verifying the 3 ex
 - **Mechanism**:
   - **Success Path**: PostgreSQL commits -> Event bus triggers Redis/Mongo/Neo4j updates.
   - **Failure Path**: PostgreSQL executes `ROLLBACK` -> **ZERO** derived store writes occur, preventing dirty reads or phantom availability.
-
----
-
-## 🚀 How to Run the Proof of Concept
-
-### Option 1: Direct Browser Launch (Zero-Setup)
-Simply double-click or open **[`index.html`](file:///c:/Users/Leaf/Desktop/Group2/index.html)** in any modern web browser (Edge, Chrome, Firefox, Brave). All logic, styles, and interactive engines run client-side with zero external dependencies.
-
-### Option 2: Local HTTP Server via PowerShell
-Open PowerShell in this directory and execute:
-```powershell
-powershell -ExecutionPolicy Bypass -File .\start_poc.ps1
-```
-This starts an embedded HTTP server on `http://localhost:8080` and opens the browser automatically.
 
 ---
 
